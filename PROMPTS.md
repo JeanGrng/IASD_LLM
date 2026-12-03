@@ -31,11 +31,12 @@ read `JOURNAL.md`, so no other context is needed. Run them roughly in order; che
 
 ## 3. Minimal implementation
 
-> Read `JOURNAL.md` (the chosen experiment is under "Decisions"). Implement a minimal,
-> readable Decision Transformer in `src/` (PyTorch): dataset of trajectories with
-> returns-to-go, sampling of length-K windows, embeddings for return / state / action plus
-> timestep embedding, causal transformer, action prediction loss, autoregressive evaluation
-> conditioned on a target return. Compare design choices with the paper (cite sections) and
+> Read `JOURNAL.md` (the chosen experiment is under "Decisions") and `notes/setup.md`.
+> Data loading and evaluation already exist (`src/data.py`, `src/evaluate.py`): reuse their
+> batch format. Implement a minimal, readable Decision Transformer in `src/model.py` and a
+> training script `src/train.py` (PyTorch): embeddings for return / state / action plus
+> timestep embedding, causal transformer, action prediction loss (masked on padding), and a
+> `policy` function usable by `evaluate.py`. Compare design choices with the paper (cite sections) and
 > list any deviation in `notes/implementation.md`. Add a quick sanity check (overfit a tiny
 > dataset, check shapes and causal masking). Keep runs small. Update `JOURNAL.md`, commit.
 

@@ -18,6 +18,7 @@ Shared state of the project. Read before working, update after each step (see `C
 - [ ] Everyone has read the paper
 - [ ] Reading notes / critique (`notes/reading.md`)
 - [ ] Experiment chosen (question, environment, dimension(s) varied, expected plot)
+- [x] Shared data loading + evaluation loop (`src/data.py`, `src/evaluate.py`, tests pass)
 - [ ] Minimal Decision Transformer implemented and sanity-checked
 - [ ] Experiment run, plots in `report/figures/`
 - [ ] Report written (≤ 6 pages, AI usage section)
@@ -41,10 +42,13 @@ _For the mandatory report section: date — who — tool — what it was used fo
 - 19/11 — Jean — AI assistant — summary of the project instructions, repository setup.
 - 3/12 — Jean — AI assistant — team workflow files (`CLAUDE.md`, `JOURNAL.md`, `PROMPTS.md`).
 - 3/12 — Jean — AI assistant — environment setup, dataset check and speed benchmark (`notes/setup.md`).
+- 3/12 — Jean — AI assistant — shared data / evaluation code and tests (`src/data.py`, `src/evaluate.py`, `tests/`).
 
 ## Log
 
 _Newest first. Date — who — what was done — result — next step._
+
+- 3/12 — Jean — `src/data.py` (Minari loading, RTG, K-windows, left padding) and `src/evaluate.py` (return-conditioned rollouts, CPU), 4 smoke tests pass. Interface in `notes/setup.md`. Next: `model.py` + `train.py` (prompt 3), then a learning curve on Hopper-medium.
 
 - 3/12 — Jean — env set up with uv; Minari Hopper simple/medium/expert load fine (no medium-replay / medium-expert in Minari). Tiny DT: 90 ms/train step on M1 GPU, 2 ms/env step on CPU → paper's 1e5 steps ≈ 2.5 h/run locally. Next: learning curve on Hopper-medium to find a sufficient step budget.
 

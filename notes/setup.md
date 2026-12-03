@@ -48,3 +48,16 @@ Consequences:
 - Realistic local budget: ~10–20k steps per run (15–30 min). To check early whether that is
   enough on Hopper-medium (learning curve), before choosing the experiment.
 - Colab (T4) is the option for longer runs; not benchmarked yet.
+
+## Shared code (`src/`)
+
+- `data.py`: `load_trajectories(ids)` (one or several Minari datasets; medium + expert =
+  medium-expert), `TrajectoryDataset(trajs, K, rtg_scale=1000).sample(B)` → dict of
+  `states (B,K,state_dim)`, `actions (B,K,act_dim)`, `rtg (B,K,1)`, `timesteps (B,K)`,
+  `mask (B,K)`. States normalised, RTG undiscounted / 1000, windows left-padded.
+- `evaluate.py`: `evaluate(policy, env_id, ds, target_return, n_episodes)` plays episodes
+  conditioned on a target return. `policy(states, actions, rtg, timesteps, mask)` receives
+  one window (batch of 1) in the same format as training and returns the action.
+- `tests/`: `uv run pytest -q` checks the formats and the evaluation loop (≈ 10 s).
+
+The model itself (`model.py`) and the training loop are still to write.

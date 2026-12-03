@@ -10,3 +10,6 @@ dependencies = [
     "minari[hdf5,hf]>=0.5",
     "tqdm",
 ]
+
+[dependency-groups]
+dev = ["pytest"]
