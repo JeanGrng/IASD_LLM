@@ -32,7 +32,7 @@ _None yet. Record each one as: date — decision — why._
 ## Open questions
 
 - Which environment and dataset for the experiment? Hopper (Minari) works locally; see `notes/setup.md`.
-- How many training steps are enough on Hopper-medium? After 3k steps: ~1200-1300 return, not yet sensitive to the target (see `notes/implementation.md`). Paper uses 1e5 (≈ 2.5 h on an M1); local budget is ~10-20k. Colab for longer runs?
+- How many training steps are enough on Hopper-medium? 20k steps (18 min on M1) reach the dataset mean (~2800), but evaluation is very noisy across checkpoints and the policy ignores the target return on Hopper-medium (see `notes/implementation.md`). Experiments need several seeds. Paper uses 1e5 (≈ 2.5 h on an M1); local budget is ~10-20k. Colab for longer runs?
 - What exactly must be submitted on 14/12, and how (email, Moodle)? To confirm with the instructors.
 
 ## AI usage
@@ -44,10 +44,13 @@ _For the mandatory report section: date — who — tool — what it was used fo
 - 3/12 — Jean — AI assistant — environment setup, dataset check and speed benchmark (`notes/setup.md`).
 - 3/12 — Jean — AI assistant — shared data / evaluation code and tests (`src/data.py`, `src/evaluate.py`, `tests/`).
 - 3/12 — Jean — AI assistant — model, training script, tests and check run (`src/model.py`, `src/train.py`, `notes/implementation.md`).
+- 3/12 — Jean — AI assistant — 20k-step learning curve and plot script (`src/plot_curve.py`).
 
 ## Log
 
 _Newest first. Date — who — what was done — result — next step._
+
+- 3/12 — Jean — 20k-step run on Hopper-medium: return ≈ 2700-2850 at the end (dataset mean 2818), very noisy between checkpoints (1263 at 16k); targets 1800 and 3600 give the same return (medium data has little return diversity; paper's Fig. 4 uses medium-replay). Next: read the paper, then choose the experiment.
 
 - 3/12 — Jean — DT model + training script, 8 tests pass (causality, padding, fitting). Check run 3k steps on Hopper-medium: return ≈ 1200-1300 (dataset mean 2818), no reaction to target yet. Next: 20k-step run for the learning curve, then choose the experiment.
 
