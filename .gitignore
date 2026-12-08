@@ -16,3 +16,5 @@ runs/
 *.fdb_latexmk
 *.fls
 results/
+# Videos of the agents (regenerate with src/make_videos.py)
+videos/

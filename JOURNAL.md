@@ -10,17 +10,18 @@ Shared state of the project. Read before working, update after each step (see `C
 | | | |
 | | | |
 
-## Status (3/12)
+## Status (8/12)
 
 - [x] Group registered, paper n° 33 chosen
 - [x] Repository set up
 - [x] Python environment (`uv sync`) and Hopper datasets tested — `notes/setup.md`
 - [ ] Everyone has read the paper
 - [ ] Reading notes / critique (`notes/reading.md`)
-- [ ] Experiment chosen (question, environment, dimension(s) varied, expected plot)
+- [x] Experiment chosen (see Decisions; proposed by Jean, to confirm with the team)
 - [x] Shared data loading + evaluation loop (`src/data.py`, `src/evaluate.py`, tests pass)
 - [x] Minimal Decision Transformer implemented and sanity-checked (`src/model.py`, `src/train.py`, `notes/implementation.md`)
-- [ ] Experiment run, plots in `report/figures/`
+- [x] Baselines (BC, TD3+BC), experiment driver, evaluation and plot scripts (`src/baselines.py`, `src/run_experiment.py`, `src/eval_sweep.py`, `src/plot_results.py`, `src/make_videos.py`)
+- [x] Experiment run, plots in `report/figures/`, analysis in `notes/results.md`
 - [ ] Report written (≤ 6 pages, AI usage section)
 - [ ] Slides (10 min) + rehearsal
 - [ ] Submitted before 14/12 23:59
@@ -38,7 +39,14 @@ _Record each one as: date — decision — why._
     Q-learning for continuous actions; Q-learning is the off-policy method of our RL course, and
     TD3+BC is a baseline missing from the paper, which uses CQL).
   - Why: DT is return-conditioned imitation; Q-learning has an explicit mechanism (Bellman
-    backups) to improve on the data. 3 seeds per point, 20k steps per DT run (≈ 18 min on an M1).
+    backups) to improve on the data. 3 seeds per point.
+- 8/12 — Budgets: DT 50k steps (≈ 30 min on an M1 GPU), BC 50k steps, TD3+BC **1M steps** (its
+  standard budget; at 100k it was unstable on the mix and below BC). Reported number = mean over
+  3 seeds of (mean over the last 3 checkpoints × 10 episodes), ± = std across seeds: a single DT
+  checkpoint is too noisy to be reported alone.
+- 8/12 — Plot 1 has a second panel, reward per step vs requested return: on the mix, DT obeys
+  the target in speed but not in return (`notes/results.md`).
+- 8/12 — Videos are kept local (`videos/`, ignored by git, 3.5 MB each).
 - 8/12 — Stochastic environments (all the paper's environments are deterministic) stay a
   written critique, not an experiment: no time to generate our own noisy data.
 - 8/12 — To do when models are trained: short videos of each agent playing (for us; maybe for
@@ -46,7 +54,7 @@ _Record each one as: date — decision — why._
 
 ## Open questions
 
-- How many training steps are enough on Hopper-medium? 20k steps (18 min on M1) reach the dataset mean (~2800), but evaluation is very noisy across checkpoints and the policy ignores the target return on Hopper-medium (see `notes/implementation.md`). Experiments need several seeds. Paper uses 1e5 (≈ 2.5 h on an M1); local budget is ~10-20k. Colab for longer runs?
+- DT is unstable from one checkpoint to the next (falls around step 400 or lasts 1000 steps), even at 50k steps, and is below BC. It fits the data better than BC, so it is not a training failure. Is it worth one more run with context length K = 1 to test the hypothesis in `notes/results.md`, or do we just report it?
 - What exactly must be submitted on 14/12, and how (email, Moodle)? To confirm with the instructors.
 
 ## AI usage
@@ -59,12 +67,15 @@ _For the mandatory report section: date — who — tool — what it was used fo
 - 3/12 — Jean — AI assistant — shared data / evaluation code and tests (`src/data.py`, `src/evaluate.py`, `tests/`).
 - 3/12 — Jean — AI assistant — model, training script, tests and check run (`src/model.py`, `src/train.py`, `notes/implementation.md`).
 - 3/12 — Jean — AI assistant — 20k-step learning curve and plot script (`src/plot_curve.py`).
+- 8/12 — Jean — AI assistant — discussion of the experiment to run; code of the baselines, experiment driver, evaluation, plots and videos; launching the runs; first reading of the results (`notes/results.md`).
 
 ## Log
 
 _Newest first. Date — who — what was done — result — next step._
 
-- 8/12 — Jean — experiment defined (see Decisions). Next: code BC and TD3+BC baselines, run everything, plots.
+- 8/12 — Jean — all runs done (3 seeds × 2 datasets × DT / BC / TD3+BC), figures in `report/figures/`, analysis in `notes/results.md`. On medium: BC 3557 ± 15, DT 2919 ± 445, TD3+BC 3582 ± 19 (data mean 2818, best 3909). On the mix: BC 3177 ± 39, DT 2293 ± 315, TD3+BC 3353 ± 212 (data mean 2557, best 4376). DT ignores the target on medium; on the mix a higher target makes it run faster but fall earlier, so the return peaks at target 2000 and nothing extrapolates beyond the data. Next: the team reads `notes/results.md`, then report and slides.
+
+- 8/12 — Jean — experiment defined (see Decisions). BC and TD3+BC baselines coded and tested (10 tests pass).
 
 - 3/12 — Jean — 20k-step run on Hopper-medium: return ≈ 2700-2850 at the end (dataset mean 2818), very noisy between checkpoints (1263 at 16k); targets 1800 and 3600 give the same return (medium data has little return diversity; paper's Fig. 4 uses medium-replay). Next: read the paper, then choose the experiment.
 

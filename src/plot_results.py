@@ -3,7 +3,8 @@
     uv run python src/plot_results.py
 
 Writes in report/figures/:
-- conditioning.pdf  return obtained by DT vs return requested, on both datasets;
+- conditioning.pdf  return obtained by DT vs return requested, on both datasets, and the
+                    speed (reward per step) of the same episodes;
 - comparison.pdf    data / BC / DT / TD3+BC on both datasets;
 - curves.pdf        return vs training step for every method (learning curves);
 and results/summary.json with the numbers.
@@ -44,6 +45,16 @@ def seed_means(recs, algo, data, target):
     return np.array([np.mean(v) for _, v in sorted(per_seed.items())])
 
 
+def seed_stats(recs, data, target):
+    """Per seed, for DT on the last checkpoints: (mean return, reward per step, fraction of full episodes)."""
+    per_seed = defaultdict(lambda: ([], []))
+    for r in recs:
+        if (r["algo"], r["data"], r["target"]) == ("dt", data, target) and r["step"] in last_steps("dt"):
+            per_seed[r["seed"]][0].extend(r["returns"]); per_seed[r["seed"]][1].extend(r["lengths"])
+    out = [(np.mean(R), np.sum(R) / np.sum(L), np.mean(np.array(L) >= 1000)) for _, (R, L) in sorted(per_seed.items())]
+    return np.array(out).reshape(-1, 3)
+
+
 def main():
     recs = [json.loads(line) for line in open(OUT)]
     os.makedirs(FIG, exist_ok=True)
@@ -53,23 +64,33 @@ def main():
         stats[d] = dict(mean=float(rets.mean()), max=float(rets.max()), min=float(rets.min()), episodes=len(rets))
     summary = dict(datasets=stats, comparison={}, conditioning={})
 
-    # 1. return obtained vs return requested
+    # 1. return obtained vs return requested, and speed of the agent
     targets = sorted({r["target"] for r in recs if r["algo"] == "dt"})
-    fig, ax = plt.subplots(figsize=(5.2, 3.9))
-    ax.plot([0, max(targets)], [0, max(targets)], color="k", ls=":", lw=1, label="oracle (obtained = requested)")
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9, 3.7))
+    ax.plot([0, max(targets)], [0, max(targets)], color="k", ls=":", lw=1, label="obtained = requested")
     for d in DATASETS:
-        pts = [(t, seed_means(recs, "dt", d, t)) for t in targets]
+        pts = [(t, seed_stats(recs, d, t)) for t in targets]
         pts = [(t, m) for t, m in pts if len(m)]
         if not pts:
             continue
-        x = np.array([t for t, _ in pts]); mean = np.array([m.mean() for _, m in pts]); std = np.array([m.std() for _, m in pts])
-        ax.plot(x, mean, marker="o", ms=4, color=COLOR[d], label=f"DT trained on {DATA_LABEL[d]}")
-        ax.fill_between(x, mean - std, mean + std, color=COLOR[d], alpha=0.2)
+        x = np.array([t for t, _ in pts])
+        mean, std = np.array([m.mean(0) for _, m in pts]), np.array([m.std(0) for _, m in pts])
+        for a, k in ((ax, 0), (ax2, 1)):
+            a.plot(x, mean[:, k], marker="o", ms=4, color=COLOR[d], label=f"DT trained on {DATA_LABEL[d]}")
+            a.fill_between(x, mean[:, k] - std[:, k], mean[:, k] + std[:, k], color=COLOR[d], alpha=0.2)
         ax.axvline(stats[d]["max"], color=COLOR[d], ls="--", lw=1)
         ax.text(stats[d]["max"], 150 if d == "medium" else 450, " best in data", color=COLOR[d], fontsize=7, rotation=90, va="bottom", ha="right")
-        summary["conditioning"][d] = {f"{t:.0f}": dict(mean=float(m.mean()), std=float(m.std()), seeds=len(m)) for t, m in pts}
-    ax.set(xlabel="requested return (target)", ylabel="obtained return", xlim=(0, max(targets) + 200), ylim=(0, 4800))
-    ax.legend(fontsize=7, loc="upper left"); ax.grid(alpha=0.3)
+        summary["conditioning"][d] = {f"{t:.0f}": dict(mean=float(m[:, 0].mean()), std=float(m[:, 0].std()), reward_per_step=float(m[:, 1].mean()),
+                                                       reward_per_step_std=float(m[:, 1].std()), full_episodes=float(m[:, 2].mean()), seeds=len(m)) for t, m in pts}
+    for name in ("simple", "medium", "expert"):   # speed of the three policies that produced the data
+        tr = load_trajectories(f"mujoco/hopper/{name}-v0")
+        rate = sum(t.ret for t in tr) / sum(len(t) for t in tr)
+        summary["datasets"][name + "_reward_per_step"] = float(rate)
+        ax2.axhline(rate, color="grey", ls="--", lw=1)
+        ax2.text(max(targets) + 150, rate, f" {name} data", fontsize=7, va="bottom", ha="right", color="grey")
+    ax.set(xlabel="requested return (target)", ylabel="obtained return", xlim=(0, max(targets) + 200), ylim=(0, 4800), title="Return of the episode")
+    ax2.set(xlabel="requested return (target)", ylabel="reward per step", xlim=(0, max(targets) + 200), title="Speed of the agent")
+    ax.legend(fontsize=7, loc="upper left"); ax.grid(alpha=0.3); ax2.grid(alpha=0.3)
     fig.tight_layout(); fig.savefig(os.path.join(FIG, "conditioning.pdf")); fig.savefig(os.path.join(FIG, "conditioning.png"), dpi=160)
 
     # 2. comparison of the methods
