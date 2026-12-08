@@ -67,11 +67,14 @@ _For the mandatory report section: date — who — tool — what it was used fo
 - 3/12 — Jean — AI assistant — shared data / evaluation code and tests (`src/data.py`, `src/evaluate.py`, `tests/`).
 - 3/12 — Jean — AI assistant — model, training script, tests and check run (`src/model.py`, `src/train.py`, `notes/implementation.md`).
 - 3/12 — Jean — AI assistant — 20k-step learning curve and plot script (`src/plot_curve.py`).
+- 8/12 — Jean — AI assistant — 100k-step check run and its reading (`notes/results.md`).
 - 8/12 — Jean — AI assistant — discussion of the experiment to run; code of the baselines, experiment driver, evaluation, plots and videos; launching the runs; first reading of the results (`notes/results.md`).
 
 ## Log
 
 _Newest first. Date — who — what was done — result — next step._
+
+- 8/12 — Jean — check run: DT on medium for 100k steps as in the paper (seed 0). The instability does not disappear: checkpoints still flip between 10/10 full episodes and falls until the end (last three: 3600, 3510, 2889; BC is at 3557). Details in `notes/results.md`. Next: the team decides whether to test context length K = 1; report and slides are written by the team.
 
 - 8/12 — Jean — all runs done (3 seeds × 2 datasets × DT / BC / TD3+BC), figures in `report/figures/`, analysis in `notes/results.md`. On medium: BC 3557 ± 15, DT 2919 ± 445, TD3+BC 3582 ± 19 (data mean 2818, best 3909). On the mix: BC 3177 ± 39, DT 2293 ± 315, TD3+BC 3353 ± 212 (data mean 2557, best 4376). DT ignores the target on medium; on the mix a higher target makes it run faster but fall earlier, so the return peaks at target 2000 and nothing extrapolates beyond the data. Next: the team reads `notes/results.md`, then report and slides.
 

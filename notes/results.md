@@ -99,6 +99,28 @@ an MLP that only sees the current state does not. A run with context length K = 
 would test it. The paper trains for 1e5 steps on D4RL data; we train for 5e4 on Minari data, so
 our numbers are not comparable with its Table 2.
 
+## Check: 100k steps, as in the paper (one seed)
+
+Is the instability due to our shorter training? One run on `medium`, seed 0, 1e5 gradient steps,
+warm-up 1e4 (official code), evaluated every 5k steps with target 3600
+(`uv run python src/train.py --name long_dt_medium_s0 --steps 100000 --warmup 10000 --eval-every 5000`).
+
+| steps (k) | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 40 | 45 | 50 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| return | 1690 | 2248 | 2624 | 2350 | 3606 | 1587 | 3553 | 3091 | 1401 | 2767 |
+| full episodes / 10 | 0 | 4 | 5 | 4 | 10 | 0 | 10 | 7 | 0 | 5 |
+
+| steps (k) | 55 | 60 | 65 | 70 | 75 | 80 | 85 | 90 | 95 | 100 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| return | 1620 | 3533 | 3293 | 2022 | 3625 | 2776 | 3126 | 3600 | 3510 | 2889 |
+| full episodes / 10 | 0 | 10 | 8 | 1 | 8 | 5 | 7 | 10 | 10 | 5 |
+
+Reading: **training longer does not remove the instability.** The mean over the checkpoints
+goes from 2492 (5k-50k) to 2999 (55k-100k), and the last three checkpoints give 3333 (2489 for
+the 50k run of the same seed), so there is some improvement, but checkpoints still flip
+between "all episodes last 1000 steps" and "half of them fall" up to the end, and the run stays
+below BC (3557 ± 15). One seed only: the improvement is an indication, not a result.
+
 ## Videos (local only, not committed: `videos/`)
 
 Made with `src/make_videos.py`, all agents start from the same initial state.
