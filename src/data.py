@@ -33,6 +33,8 @@ class Trajectory:
     actions: np.ndarray  # (T, act_dim)
     rewards: np.ndarray  # (T,)
     rtg: np.ndarray      # (T,), raw returns-to-go
+    next_states: np.ndarray = None  # (T, state_dim), raw; used by TD learning only
+    terminals: np.ndarray = None    # (T,), 1 where the episode really ended (fall), 0 on time-limit truncation
 
     @property
     def ret(self) -> float:
@@ -56,15 +58,37 @@ def load_trajectories(dataset_ids, download: bool = True) -> list[Trajectory]:
         for ep in ds.iterate_episodes():
             r = np.asarray(ep.rewards, dtype=np.float32)
             # Minari stores T+1 observations (the last one follows the last action)
-            s = np.asarray(ep.observations, dtype=np.float32)[: len(r)]
+            obs = np.asarray(ep.observations, dtype=np.float32)
             a = np.asarray(ep.actions, dtype=np.float32)
-            trajs.append(Trajectory(s, a, r, returns_to_go(r)))
+            term = np.asarray(ep.terminations, dtype=np.float32)
+            trajs.append(Trajectory(obs[: len(r)], a, r, returns_to_go(r), obs[1: len(r) + 1], term))
     return trajs
 
 
 def env_id_of(dataset_id: str) -> str:
     """Gymnasium environment the dataset was collected in (e.g. "Hopper-v5")."""
     return minari.load_dataset(dataset_id).spec.env_spec.id
+
+
+@dataclass
+class EvalSpec:
+    """What evaluate.py needs to know to feed a policy: normalisation, scale, window length.
+
+    A TrajectoryDataset has the same attributes; this light version is rebuilt from a checkpoint.
+    """
+    state_mean: np.ndarray
+    state_std: np.ndarray
+    act_dim: int
+    K: int = 1
+    rtg_scale: float = 1000.0
+    max_ep_len: int = MAX_EP_LEN
+
+    @property
+    def state_dim(self) -> int:
+        return len(self.state_mean)
+
+    def normalise_state(self, s: np.ndarray) -> np.ndarray:
+        return (s - self.state_mean) / self.state_std
 
 
 class TrajectoryDataset:
@@ -93,6 +117,19 @@ class TrajectoryDataset:
 
     def normalise_state(self, s: np.ndarray) -> np.ndarray:
         return (s - self.state_mean) / self.state_std
+
+    def spec(self, K: int = None) -> EvalSpec:
+        return EvalSpec(self.state_mean, self.state_std, self.act_dim, K or self.K, self.rtg_scale, self.max_ep_len)
+
+    def transitions(self, device="cpu") -> dict[str, torch.Tensor]:
+        """All (s, a, r, s', done) transitions as flat tensors, states normalised (for BC and TD3+BC)."""
+        cat = lambda f: np.concatenate([f(t) for t in self.trajs])
+        to = lambda x: torch.from_numpy(np.ascontiguousarray(x, dtype=np.float32)).to(device)
+        return dict(states=to(self.normalise_state(cat(lambda t: t.states))),
+                    actions=to(cat(lambda t: t.actions)),
+                    rewards=to(cat(lambda t: t.rewards))[:, None],
+                    next_states=to(self.normalise_state(cat(lambda t: t.next_states))),
+                    dones=to(cat(lambda t: t.terminals))[:, None])
 
     def sample(self, batch_size: int, device="cpu") -> dict[str, torch.Tensor]:
         """Return a batch of windows.

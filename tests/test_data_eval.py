@@ -59,3 +59,13 @@ def test_eval_window_format(ds):
     # RTG decreases by the rewards obtained: last RTG fed = target - return so far
     assert seen[0][0][0, -1, 0] == pytest.approx(target / ds.rtg_scale)
     assert np.isfinite(out["mean"])
+
+
+def test_transitions(ds):
+    """Flat (s, a, r, s', done) used by BC and TD3+BC: s' of step t is s of step t+1 inside an episode."""
+    tr = ds.trajs[0]
+    assert np.allclose(tr.next_states[:-1], tr.states[1:])
+    assert set(np.unique(tr.terminals)) <= {0.0, 1.0} and tr.terminals[:-1].sum() == 0
+    d = ds.transitions()
+    n = sum(len(t) for t in ds.trajs)
+    assert d["states"].shape == (n, ds.state_dim) and d["rewards"].shape == (n, 1) and d["dones"].shape == (n, 1)

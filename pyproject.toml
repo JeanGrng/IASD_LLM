@@ -9,6 +9,8 @@ dependencies = [
     "gymnasium[mujoco]>=1.0",
     "minari[hdf5,hf]>=0.5",
     "tqdm",
+    "imageio[ffmpeg]>=2.38.0",
+    "pillow>=12.3.0",
 ]
 
 [dependency-groups]

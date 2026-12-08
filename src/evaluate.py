@@ -17,16 +17,20 @@ import gymnasium as gym
 import numpy as np
 import torch
 
-from data import TrajectoryDataset
+from data import EvalSpec
 
 # policy(states, actions, rtg, timesteps, mask) -> action of shape (act_dim,)
 Policy = Callable[[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor], np.ndarray]
 
 
 @torch.no_grad()
-def rollout(policy: Policy, env: gym.Env, ds: TrajectoryDataset, target_return: float,
-            seed: int, device="cpu") -> tuple[float, int]:
-    """Play one episode conditioned on `target_return` (raw, unscaled). Returns (return, length)."""
+def rollout(policy: Policy, env: gym.Env, ds: EvalSpec, target_return: float,
+            seed: int, device="cpu", frames: list = None) -> tuple[float, int]:
+    """Play one episode conditioned on `target_return` (raw, unscaled). Returns (return, length).
+
+    If `frames` is a list, (rendered image, return so far) is appended after each step
+    (the environment must have been created with render_mode="rgb_array").
+    """
     K, sd, ad = ds.K, ds.state_dim, ds.act_dim
     S = np.zeros((ds.max_ep_len, sd), np.float32)
     A = np.zeros((ds.max_ep_len, ad), np.float32)
@@ -48,12 +52,14 @@ def rollout(policy: Policy, env: gym.Env, ds: TrajectoryDataset, target_return: 
         obs, reward, terminated, truncated, _ = env.step(action)
         ep_ret += float(reward)
         rtg -= float(reward)
+        if frames is not None:
+            frames.append((env.render(), ep_ret))
         if terminated or truncated:
             return ep_ret, t + 1
     return ep_ret, ds.max_ep_len
 
 
-def evaluate(policy: Policy, env_id: str, ds: TrajectoryDataset, target_return: float,
+def evaluate(policy: Policy, env_id: str, ds: EvalSpec, target_return: float,
              n_episodes: int = 10, seed: int = 0, device="cpu") -> dict:
     """Mean / std of the return over `n_episodes` episodes (seeds seed, seed+1, ...)."""
     env = gym.make(env_id)

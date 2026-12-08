@@ -48,7 +48,8 @@ def parse_args(argv=None):
     p.add_argument("--rtg-scale", type=float, default=1000.0)
     p.add_argument("--targets", type=float, nargs="+", default=[3600.0],
                    help="target returns used at evaluation (paper: 3600 for Hopper)")
-    p.add_argument("--eval-every", type=int, default=5000)
+    p.add_argument("--eval-every", type=int, default=5000, help="0 = no evaluation during training")
+    p.add_argument("--save-at", type=int, nargs="*", default=[], help="extra steps at which to save a checkpoint")
     p.add_argument("--eval-episodes", type=int, default=10)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--device", default=default_device())
@@ -96,20 +97,22 @@ def main(argv=None):
         sched.step()
         losses.append(loss.item())
 
-        if step % args.eval_every == 0 or step == args.steps:
-            cpu_model = copy.deepcopy(model).to("cpu")
-            policy = make_policy(cpu_model)
-            evals = [evaluate(policy, env_id, ds, tgt, n_episodes=args.eval_episodes, seed=10_000)
-                     for tgt in args.targets]
-            rec = dict(step=step, loss=float(np.mean(losses[-args.eval_every:])),
-                       minutes=(time.time() - t0) / 60, evals=evals)
+        if step in args.save_at or step == args.steps:
+            torch.save(dict(algo="dt", model=model.state_dict(), args=vars(args), step=step,
+                            state_mean=ds.state_mean, state_std=ds.state_std, act_dim=ds.act_dim),
+                       os.path.join(ROOT, "checkpoints", f"{name}_step{step}.pt"))
+
+        if (args.eval_every and step % args.eval_every == 0) or step == args.steps:
+            rec = dict(step=step, loss=float(np.mean(losses[-(args.eval_every or 2000):])),
+                       minutes=(time.time() - t0) / 60, evals=[])
+            if args.eval_every:
+                policy = make_policy(copy.deepcopy(model).to("cpu"))
+                rec["evals"] = [evaluate(policy, env_id, ds.spec(), tgt, n_episodes=args.eval_episodes, seed=10_000)
+                                for tgt in args.targets]
             with open(log_path, "a") as f:
                 f.write(json.dumps(rec) + "\n")
-            summary = ", ".join(f"target {e['target']:.0f} -> {e['mean']:.0f} ± {e['std']:.0f}" for e in evals)
+            summary = ", ".join(f"target {e['target']:.0f} -> {e['mean']:.0f} ± {e['std']:.0f}" for e in rec["evals"])
             print(f"step {step:6d}  loss {rec['loss']:.4f}  {rec['minutes']:.1f} min  {summary}", flush=True)
-
-    torch.save(dict(model=model.state_dict(), args=vars(args), state_mean=ds.state_mean, state_std=ds.state_std),
-               os.path.join(ROOT, "checkpoints", f"{name}.pt"))
 
 
 if __name__ == "__main__":
