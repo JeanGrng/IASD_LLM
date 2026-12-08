@@ -54,7 +54,7 @@ _Record each one as: date — decision — why._
 
 ## Open questions
 
-- DT is unstable from one checkpoint to the next (falls around step 400 or lasts 1000 steps), even at 50k steps, and is below BC. It fits the data better than BC, so it is not a training failure. Is it worth one more run with context length K = 1 to test the hypothesis in `notes/results.md`, or do we just report it?
+- DT is unstable from one checkpoint to the next (falls around step 400 or lasts 1000 steps) and is below BC. Ruled out: training length (100k steps), history (K = 1), a failure to fit the data. Cause not identified: do we report it as is?
 - What exactly must be submitted on 14/12, and how (email, Moodle)? To confirm with the instructors.
 
 ## AI usage
@@ -67,12 +67,14 @@ _For the mandatory report section: date — who — tool — what it was used fo
 - 3/12 — Jean — AI assistant — shared data / evaluation code and tests (`src/data.py`, `src/evaluate.py`, `tests/`).
 - 3/12 — Jean — AI assistant — model, training script, tests and check run (`src/model.py`, `src/train.py`, `notes/implementation.md`).
 - 3/12 — Jean — AI assistant — 20k-step learning curve and plot script (`src/plot_curve.py`).
-- 8/12 — Jean — AI assistant — 100k-step check run and its reading (`notes/results.md`).
+- 8/12 — Jean — AI assistant — 100k-step and K = 1 check runs and their reading (`notes/results.md`).
 - 8/12 — Jean — AI assistant — discussion of the experiment to run; code of the baselines, experiment driver, evaluation, plots and videos; launching the runs; first reading of the results (`notes/results.md`).
 
 ## Log
 
 _Newest first. Date — who — what was done — result — next step._
+
+- 8/12 — Jean — check runs: DT with context length K = 1 on medium (3 seeds, 50k steps): 2477 ± 192 vs 2919 ± 445 for K = 20, just as unstable. The history is not the cause of the instability; the cause is not identified (`notes/results.md`). Next: report and slides, written by the team.
 
 - 8/12 — Jean — check run: DT on medium for 100k steps as in the paper (seed 0). The instability does not disappear: checkpoints still flip between 10/10 full episodes and falls until the end (last three: 3600, 3510, 2889; BC is at 3557). Details in `notes/results.md`. Next: the team decides whether to test context length K = 1; report and slides are written by the team.
 

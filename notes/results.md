@@ -93,11 +93,10 @@ What we checked:
   (BC) on `medium`, 0.053 vs 0.064 on `mix`. So the model trains correctly; the problem appears
   in closed loop.
 
-Not checked (hypothesis only): DT conditions on its own past actions, which are noisy in the
-data and noise-free at test time, so it may reproduce the fragile gait of the data policy where
-an MLP that only sees the current state does not. A run with context length K = 1 (paper §5.3)
-would test it. The paper trains for 1e5 steps on D4RL data; we train for 5e4 on Minari data, so
-our numbers are not comparable with its Table 2.
+Our first hypothesis was that DT fails because it conditions on its own past actions (noisy in
+the data, noise-free at test time). The check with context length 1 below refutes it. The paper
+trains for 1e5 steps on D4RL data; we train on Minari data, so our numbers are not comparable
+with its Table 2.
 
 ## Check: 100k steps, as in the paper (one seed)
 
@@ -120,6 +119,32 @@ goes from 2492 (5k-50k) to 2999 (55k-100k), and the last three checkpoints give 
 the 50k run of the same seed), so there is some improvement, but checkpoints still flip
 between "all episodes last 1000 steps" and "half of them fall" up to the end, and the run stays
 below BC (3557 ± 15). One seed only: the improvement is an indication, not a result.
+
+## Check: context length K = 1 (three seeds)
+
+Is the history the cause? Same protocol as the main DT runs on `medium` (50k steps, warm-up 5k,
+target 3600), but with K = 1: the model sees only the current return-to-go, state and timestep
+(`uv run python src/train.py --name dtK1_medium_s0 --K 1 --steps 50000 --warmup 5000 --eval-every 5000`).
+
+Return of the last six checkpoints (number of full episodes out of 10 in brackets):
+
+| seed | K | 25k | 30k | 35k | 40k | 45k | 50k |
+|---|---|---|---|---|---|---|---|
+| 0 | 1 | 2747 (5) | 3512 (10) | 2303 (3) | 2634 (1) | 1113 (0) | 3325 (9) |
+| 1 | 1 | 1887 (0) | 2002 (2) | 3469 (10) | 2670 (1) | 1974 (3) | 2335 (3) |
+| 2 | 1 | 2615 (3) | 2125 (4) | 1783 (0) | 2662 (2) | 2116 (2) | 3468 (9) |
+| 0 | 20 | 3450 (9) | 1394 (0) | 3602 (10) | 2730 (5) | 1437 (0) | 3301 (8) |
+| 1 | 20 | 3553 (10) | 1537 (0) | 3570 (10) | 3558 (10) | 3531 (10) | 3507 (10) |
+| 2 | 20 | 3544 (10) | 3550 (10) | 1661 (0) | 3597 (10) | 2740 (5) | 1867 (0) |
+
+With the protocol of the main experiment (last 3 checkpoints, 3 seeds): **K = 1 gives
+2477 ± 192, K = 20 gives 2919 ± 445** (BC: 3557 ± 15).
+
+Reading: **the history is not the cause.** Without any history the model is just as unstable,
+and slightly worse, which goes in the direction of the paper's §5.3 (context helps). So the
+instability is neither a matter of training length nor of context. What still differs from BC:
+the return-to-go and timestep inputs, the architecture, and the optimisation (batch 64, dropout,
+weight decay, gradient clipping). We did not separate these: **the cause is not identified.**
 
 ## Videos (local only, not committed: `videos/`)
 
