@@ -27,11 +27,25 @@ Shared state of the project. Read before working, update after each step (see `C
 
 ## Decisions
 
-_None yet. Record each one as: date — decision — why._
+_Record each one as: date — decision — why._
+
+- 8/12 — **Experiment (proposed by Jean, to confirm with the team)**: on Hopper, *does DT obey the
+  requested return, and can anything beat the data?*
+  - Data: `medium` (one policy, narrow returns) vs mix `simple + medium + expert` (wide returns).
+  - Plot 1: return obtained vs return requested for DT, on both datasets, including targets above
+    the best return in the data (our version of the paper's Fig. 4, §5.2).
+  - Plot 2: on each dataset, data (mean / best), behaviour cloning, DT, and **TD3+BC** (offline
+    Q-learning for continuous actions; Q-learning is the off-policy method of our RL course, and
+    TD3+BC is a baseline missing from the paper, which uses CQL).
+  - Why: DT is return-conditioned imitation; Q-learning has an explicit mechanism (Bellman
+    backups) to improve on the data. 3 seeds per point, 20k steps per DT run (≈ 18 min on an M1).
+- 8/12 — Stochastic environments (all the paper's environments are deterministic) stay a
+  written critique, not an experiment: no time to generate our own noisy data.
+- 8/12 — To do when models are trained: short videos of each agent playing (for us; maybe for
+  the talk).
 
 ## Open questions
 
-- Which environment and dataset for the experiment? Hopper (Minari) works locally; see `notes/setup.md`.
 - How many training steps are enough on Hopper-medium? 20k steps (18 min on M1) reach the dataset mean (~2800), but evaluation is very noisy across checkpoints and the policy ignores the target return on Hopper-medium (see `notes/implementation.md`). Experiments need several seeds. Paper uses 1e5 (≈ 2.5 h on an M1); local budget is ~10-20k. Colab for longer runs?
 - What exactly must be submitted on 14/12, and how (email, Moodle)? To confirm with the instructors.
 
@@ -49,6 +63,8 @@ _For the mandatory report section: date — who — tool — what it was used fo
 ## Log
 
 _Newest first. Date — who — what was done — result — next step._
+
+- 8/12 — Jean — experiment defined (see Decisions). Next: code BC and TD3+BC baselines, run everything, plots.
 
 - 3/12 — Jean — 20k-step run on Hopper-medium: return ≈ 2700-2850 at the end (dataset mean 2818), very noisy between checkpoints (1263 at 16k); targets 1800 and 3600 give the same return (medium data has little return diversity; paper's Fig. 4 uses medium-replay). Next: read the paper, then choose the experiment.
 
